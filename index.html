@@ -281,6 +281,9 @@ let S=load();
 // Full game: the free tier is Little Lamb in every world. In the store app, a native
 // bridge (window.KKStore, added only to the app build) unlocks Young Lion and King.
 const STORE=window.KKStore||null;let FULL=false,PRICE='';try{FULL=!!STORE&&localStorage.getItem('kingkid.full')==='1'}catch(e){}
+// Group edition: scripts/build-group.py puts window.KKGroup={name,until:'YYYY-MM-DD',trial} before this script.
+const GROUP=window.KKGroup||null;const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const GROUP_OK=!!GROUP&&today()<=GROUP.until;if(GROUP)FULL=GROUP_OK;
 const LOCKED=i=>i>0&&!FULL;
 function clampLv(){for(const w of WORLDS)if(LOCKED(S.lvl[w])){S.lvl[w]=0;S.adapt[w]=0}}
 clampLv();
@@ -877,7 +880,11 @@ function gate(){const a=6+rnd(4),b=6+rnd(4);gateAns=a*b;gateIn='';openModal(`<h2
 
 function fullTx(){const de=S.ui==='de',L1=LV[1][S.ui],L2=LV[2][S.ui],L0=LV[0][S.ui];return de?{h:'Ganzes Spiel',demo:`Das ist die kostenlose Demo: In jeder Welt kann das Level „${L0}“ gespielt werden. Das ganze Spiel mit den Levels „${L1}“ und „${L2}“ gibt es in der KingKid.ai-App im App Store und bei Google Play.`,offer:`Schalte die Levels „${L1}“ und „${L2}“ in allen 5 Welten frei. Einmal bezahlen, kein Abo.`,buy:'Ganzes Spiel freischalten',restore:'Kauf wiederherstellen',done:'✅ Das ganze Spiel ist freigeschaltet. Danke!',wait:'Einen Moment …',fail:'Das hat nicht geklappt. Bitte versuche es später noch einmal.',none:'Kein früherer Kauf gefunden.',pay:'Die Bezahlung läuft über Apple oder Google. KingKid.ai sieht keine Zahlungsdaten.'}
  :{h:'Full game',demo:`This is the free demo: the ${L0} level in every world. The full game, with the ${L1} and ${L2} levels, is in the KingKid.ai app on the App Store and Google Play.`,offer:`Unlock the ${L1} and ${L2} levels in all 5 worlds. Pay once, no subscription.`,buy:'Unlock full game',restore:'Restore purchase',done:'✅ The full game is unlocked. Thank you!',wait:'One moment…',fail:"That didn't work. Please try again later.",none:'No earlier purchase found.',pay:'Payment is handled by Apple or Google. KingKid.ai never sees payment details.'}}
-function fullCard(){const T=fullTx();
+function groupCard(){const de=S.ui==='de',[y,m,d]=GROUP.until.split('-'),dt=de?`${+d}.${+m}.${y}`:`${+d} ${['January','February','March','April','May','June','July','August','September','October','November','December'][m-1]} ${y}`,n=esc(GROUP.name);
+ const days=Math.round((new Date(GROUP.until+'T12:00')-new Date(today()+'T12:00'))/864e5),h=de?(GROUP.trial?'Probemonat':'Gruppenlizenz'):(GROUP.trial?'Free trial':'Group licence');
+ if(!GROUP_OK)return`<div class="card"><h3>👑 ${h}</h3><p>${de?`${GROUP.trial?'Der Probemonat':'Die Gruppenlizenz'} für ${n} ist am ${dt} abgelaufen. Jetzt kann in jeder Welt nur das erste Level gespielt werden.`:`The ${GROUP.trial?'free trial':'group licence'} for ${n} ended on ${dt}. Only the first level of each world can be played now.`}</p><p class="small">${GROUP.trial?(de?'Für eine Lizenz schreib an info@gcodecloud.de.':'To get a licence, write to info@gcodecloud.de.'):(de?'Zum Verlängern schreib an info@gcodecloud.de.':'To renew, write to info@gcodecloud.de.')}</p></div>`;
+ return`<div class="card"><h3>👑 ${h}</h3><p>${de?`Das ganze Spiel ist freigeschaltet für ${n}, bis zum ${dt}.`:`The full game is unlocked for ${n} until ${dt}.`}</p>${days<=30?`<p class="small">${de?`Noch ${days} ${days===1?'Tag':'Tage'}. ${GROUP.trial?'Für eine Lizenz':'Zum Verlängern'} schreib an info@gcodecloud.de.`:`${days} ${days===1?'day':'days'} left. ${GROUP.trial?'To get a licence':'To renew'}, write to info@gcodecloud.de.`}</p>`:''}</div>`}
+function fullCard(){if(GROUP)return groupCard();const T=fullTx();
  if(!STORE)return`<div class="card"><h3>👑 ${T.h}</h3><p class="small">${esc(T.demo)}</p></div>`;
  if(FULL)return`<div class="card"><h3>👑 ${T.h}</h3><p>${T.done}</p></div>`;
  return`<div class="card"><h3>👑 ${T.h}</h3><p>${esc(T.offer)}</p><div class="row"><button class="btn" style="--c:#3ec46d;color:#fff" data-act="buy">${T.buy}${PRICE?' · '+esc(PRICE):''}</button><button class="btn" style="--c:#eee" data-act="restore">${T.restore}</button></div><p class="small" id="buyst" aria-live="polite"></p><p class="small">${T.pay}</p></div>`}
